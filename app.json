@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Scouteo",
+    "slug": "scouteo-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "splash": { "backgroundColor": "#0D1B2A" },
+    "newArchEnabled": false,
+    "ios": { "supportsTablet": false },
+    "android": { "adaptiveIcon": { "backgroundColor": "#0D1B2A" } }
+  }
+}

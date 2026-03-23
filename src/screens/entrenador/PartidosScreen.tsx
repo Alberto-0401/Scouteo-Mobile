@@ -1,0 +1,195 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, Pressable, Animated } from 'react-native';
+import { Chip } from 'react-native-paper';
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { getPartidosByEquipo } from '../../api/partidos';
+import type { Partido } from '../../api/partidos';
+import { useAuth } from '../../context/AuthContext';
+import type { PartidosStackParamList } from '../../navigation/EntrenadorNavigator';
+
+const NAVY = '#0D1B2A';
+const GOLD = '#C9A84C';
+const CARD = '#1A2D42';
+const TEXT = '#FFFFFF';
+const TEXT2 = '#8899AA';
+const GREEN = '#2ECC71';
+const RED = '#E74C3C';
+
+type NavProp = NativeStackNavigationProp<PartidosStackParamList, 'PartidosList'>;
+type Filtro = 'todos' | 'proximos' | 'anteriores';
+
+// ─── Animation helpers ────────────────────────────────────────
+
+function FadeSlide({ delay = 0, fromY = 20, children, style }: { delay?: number; fromY?: number; children: React.ReactNode; style?: any }) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(fromY)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 350, delay, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 350, delay, useNativeDriver: true }),
+    ]).start();
+  }, []);
+  return <Animated.View style={[{ opacity, transform: [{ translateY }] }, style]}>{children}</Animated.View>;
+}
+
+function ScalePressable({ onPress, children }: { onPress: () => void; children: React.ReactNode }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  return (
+    <Pressable
+      onPressIn={() => Animated.spring(scale, { toValue: 0.98, useNativeDriver: true, speed: 50 }).start()}
+      onPressOut={() => Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50 }).start()}
+      onPress={onPress}
+    >
+      <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+
+function resultadoColor(r: string | null) {
+  if (r === 'victoria') return GREEN;
+  if (r === 'derrota') return RED;
+  if (r === 'empate') return GOLD;
+  return TEXT2;
+}
+
+function PartidoCard({ partido, index, onPress }: { partido: Partido; index: number; onPress: () => void }) {
+  const fecha = new Date(partido.fechaHora);
+  const color = resultadoColor(partido.resultado);
+  const tieneResultado = partido.resultado != null;
+
+  return (
+    <FadeSlide delay={index * 50}>
+      <ScalePressable onPress={onPress}>
+        <View style={s.card}>
+          <View style={s.dateBox}>
+            <Text style={s.dateDay}>{fecha.getDate().toString().padStart(2, '0')}</Text>
+            <Text style={s.dateMonth}>{fecha.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase()}</Text>
+            <Text style={s.dateYear}>{fecha.getFullYear()}</Text>
+          </View>
+          <View style={s.info}>
+            <Text style={s.rival}>vs {partido.rival}</Text>
+            <Text style={s.meta}>{partido.tipo?.toUpperCase()}  ·  {partido.campo ?? '—'}</Text>
+            {tieneResultado && (
+              <View style={s.scoreLine}>
+                <Text style={[s.score, { color }]}>{partido.golesFavor ?? 0} - {partido.golesContra ?? 0}</Text>
+                <View style={[s.resultBadge, { backgroundColor: color + '22' }]}>
+                  <Text style={[s.resultText, { color }]}>
+                    {partido.resultado === 'victoria' ? 'V' : partido.resultado === 'derrota' ? 'D' : 'E'}
+                  </Text>
+                </View>
+              </View>
+            )}
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={TEXT2} />
+        </View>
+      </ScalePressable>
+    </FadeSlide>
+  );
+}
+
+export default function PartidosScreen() {
+  const { user } = useAuth();
+  const navigation = useNavigation<NavProp>();
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const equipoId = user?.equipoId ?? 0;
+
+  const { data: partidos, isLoading, refetch } = useQuery({
+    queryKey: ['partidos', equipoId],
+    queryFn: () => getPartidosByEquipo(equipoId),
+    enabled: !!equipoId,
+  });
+
+  const now = new Date();
+  const filtrados = (partidos ?? [])
+    .filter(p => {
+      if (filtro === 'proximos') return new Date(p.fechaHora) >= now;
+      if (filtro === 'anteriores') return new Date(p.fechaHora) < now;
+      return true;
+    })
+    .sort((a, b) => {
+      if (filtro === 'proximos') return new Date(a.fechaHora).getTime() - new Date(b.fechaHora).getTime();
+      return new Date(b.fechaHora).getTime() - new Date(a.fechaHora).getTime();
+    });
+
+  const filtros: { key: Filtro; label: string }[] = [
+    { key: 'todos', label: 'Todos' },
+    { key: 'proximos', label: 'Próximos' },
+    { key: 'anteriores', label: 'Anteriores' },
+  ];
+
+  return (
+    <View style={s.container}>
+      <View style={s.chips}>
+        {filtros.map(f => (
+          <Chip
+            key={f.key}
+            selected={filtro === f.key}
+            onPress={() => setFiltro(f.key)}
+            style={[s.chip, filtro === f.key && s.chipActive]}
+            textStyle={[s.chipText, filtro === f.key && s.chipTextActive]}
+          >
+            {f.label}
+          </Chip>
+        ))}
+        <Text style={s.count}>{filtrados.length} partidos</Text>
+      </View>
+
+      <FlatList
+        data={filtrados}
+        keyExtractor={p => p.id.toString()}
+        renderItem={({ item, index }) => (
+          <PartidoCard
+            partido={item}
+            index={index}
+            onPress={() => navigation.navigate('PartidoDetalle', { partidoId: item.id, rival: item.rival })}
+          />
+        )}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
+        onRefresh={refetch}
+        refreshing={isLoading}
+        ListEmptyComponent={
+          <View style={s.empty}>
+            <Ionicons name="football-outline" size={40} color={TEXT2} />
+            <Text style={s.emptyText}>No hay partidos</Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  container: { flex: 1, backgroundColor: NAVY },
+  chips: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 8, alignItems: 'center', flexWrap: 'wrap' },
+  chip: { backgroundColor: '#1A2D42', borderColor: '#243550', borderWidth: 1 },
+  chipActive: { backgroundColor: GOLD + '22', borderColor: GOLD },
+  chipText: { color: TEXT2, fontSize: 12 },
+  chipTextActive: { color: GOLD },
+  count: { color: TEXT2, fontSize: 12, marginLeft: 'auto' },
+  card: {
+    backgroundColor: CARD, borderRadius: 14, padding: 14, marginBottom: 8,
+    flexDirection: 'row', alignItems: 'center',
+    borderWidth: 1, borderColor: '#243550',
+  },
+  dateBox: {
+    backgroundColor: '#0A1628', borderRadius: 10, width: 50, paddingVertical: 8,
+    alignItems: 'center', marginRight: 14, borderWidth: 1, borderColor: GOLD + '33',
+  },
+  dateDay: { fontSize: 18, fontWeight: '800', color: GOLD, lineHeight: 20 },
+  dateMonth: { fontSize: 9, color: TEXT2, fontWeight: '700' },
+  dateYear: { fontSize: 9, color: TEXT2 },
+  info: { flex: 1 },
+  rival: { fontSize: 15, fontWeight: '700', color: TEXT, marginBottom: 3 },
+  meta: { fontSize: 11, color: TEXT2, marginBottom: 4 },
+  scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  score: { fontSize: 14, fontWeight: '700' },
+  resultBadge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  resultText: { fontSize: 11, fontWeight: '800' },
+  empty: { alignItems: 'center', marginTop: 60, gap: 12 },
+  emptyText: { color: TEXT2, fontSize: 14 },
+});
