@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_URL = 'http://10.0.2.2:8080/api';
+const API_URL = 'https://scouteo-api-612681319622.europe-west1.run.app/api';
 
 const client = axios.create({ baseURL: API_URL });
 

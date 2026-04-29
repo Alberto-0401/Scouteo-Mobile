@@ -10,6 +10,7 @@ import PartidosScreen from '../screens/entrenador/PartidosScreen';
 import PartidoDetalleScreen from '../screens/entrenador/PartidoDetalleScreen';
 import EntrenamientosScreen from '../screens/entrenador/EntrenamientosScreen';
 import EntrenamientoDetalleScreen from '../screens/entrenador/EntrenamientoDetalleScreen';
+import PartidoLiveScreen from '../screens/entrenador/PartidoLiveScreen';
 
 export type InicioStackParamList = {
   HomeDashboard: undefined;
@@ -23,6 +24,7 @@ export type PlantillaStackParamList = {
 export type PartidosStackParamList = {
   PartidosList: undefined;
   PartidoDetalle: { partidoId: number; rival: string };
+  PartidoLive: { partidoId: number; rival: string; equipoId: number };
 };
 
 export type EntrenamientosStackParamList = {
@@ -84,6 +86,11 @@ function PartidosStackNav() {
         name="PartidoDetalle"
         component={PartidoDetalleScreen}
         options={({ route }) => ({ title: `vs ${route.params.rival}` })}
+      />
+      <PartidosStack.Screen
+        name="PartidoLive"
+        component={PartidoLiveScreen}
+        options={{ title: 'Partido en Vivo', headerStyle: { backgroundColor: '#0A1628' } }}
       />
     </PartidosStack.Navigator>
   );

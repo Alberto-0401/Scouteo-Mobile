@@ -21,7 +21,7 @@ import {
   updateAlineacion,
   Alineacion,
 } from '../../api/alineaciones';
-import { getJugadores } from '../../api/jugadores';
+import { getJugadoresByEquipo } from '../../api/jugadores';
 import { Partido } from '../../api/partidos';
 
 const NAVY = '#0D1B2A';
@@ -79,8 +79,8 @@ export default function AlineacionScreen({ partido, onClose }: Props) {
   });
 
   const { data: jugadores } = useQuery({
-    queryKey: ['jugadores'],
-    queryFn: getJugadores,
+    queryKey: ['jugadores', partido.equipoId],
+    queryFn: () => getJugadoresByEquipo(partido.equipoId),
   });
 
   const createMutation = useMutation({

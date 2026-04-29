@@ -1,6 +1,4 @@
-import axios from 'axios';
-
-const API_URL = 'http://10.0.2.2:8080/api';
+import client from './client';
 
 export interface LoginResponse {
   token: string;
@@ -14,6 +12,6 @@ export interface LoginResponse {
 }
 
 export async function loginRequest(email: string, password: string): Promise<LoginResponse> {
-  const response = await axios.post<LoginResponse>(`${API_URL}/auth/login`, { email, password });
+  const response = await client.post<LoginResponse>('/auth/login', { email, password });
   return response.data;
 }

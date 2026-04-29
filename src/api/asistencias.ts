@@ -52,3 +52,18 @@ export async function actualizarAsistencia(id: number, data: Partial<AsistenciaR
   const response = await client.put<AsistenciaEntrenamiento>(`/asistencias/${id}`, data);
   return response.data;
 }
+
+export interface EntrenamientoCreateRequest {
+  equipoId: number;
+  fechaHora: string;
+  duracionMin?: number;
+  tipo?: string;
+  intensidad?: string;
+  objetivos?: string;
+  observaciones?: string;
+}
+
+export async function createEntrenamiento(data: EntrenamientoCreateRequest): Promise<Entrenamiento> {
+  const response = await client.post<Entrenamiento>('/entrenamientos', data);
+  return response.data;
+}

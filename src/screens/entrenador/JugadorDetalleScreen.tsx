@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { getJugadorEstadisticas } from '../../api/jugadores';
+import { getHistorialByJugador } from '../../api/historial-medico';
 import type { PlantillaStackParamList } from '../../navigation/EntrenadorNavigator';
 
 const NAVY = '#0D1B2A';
@@ -67,6 +68,11 @@ export default function JugadorDetalleScreen({ route }: Props) {
   const { data: stats, isLoading } = useQuery({
     queryKey: ['jugador-stats', jugadorId],
     queryFn: () => getJugadorEstadisticas(jugadorId),
+  });
+
+  const { data: historial } = useQuery({
+    queryKey: ['historial-medico', jugadorId],
+    queryFn: () => getHistorialByJugador(jugadorId),
   });
 
   const esPortero = stats?.posicion === 'portero';
@@ -175,6 +181,33 @@ export default function JugadorDetalleScreen({ route }: Props) {
           )}
         </>
       )}
+
+      {/* Historial médico */}
+      {historial && historial.length > 0 && (
+        <FadeSlide delay={400}>
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>HISTORIAL MÉDICO</Text>
+            {historial.map((h) => (
+              <View key={h.id} style={s.medicoCard}>
+                <View style={s.medicoHeader}>
+                  <Ionicons name="medkit-outline" size={14} color={RED} />
+                  <Text style={s.medicoTipo}>{h.tipoLesion}</Text>
+                  {h.diasFuera != null && (
+                    <View style={s.diasBadge}>
+                      <Text style={s.diasText}>{h.diasFuera}d</Text>
+                    </View>
+                  )}
+                </View>
+                {h.zonaAfectada && <Text style={s.medicoMeta}>{h.zonaAfectada}</Text>}
+                <Text style={s.medicoFecha}>
+                  {new Date(h.fechaLesion).toLocaleDateString('es-ES')}
+                  {h.fechaAlta ? ` → Alta: ${new Date(h.fechaAlta).toLocaleDateString('es-ES')}` : ' → En curso'}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </FadeSlide>
+      )}
     </ScrollView>
   );
 }
@@ -220,4 +253,14 @@ const s = StyleSheet.create({
   barFill: { height: 8, borderRadius: 4 },
   rendHints: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   rendHint: { color: TEXT2, fontSize: 10 },
+  medicoCard: {
+    backgroundColor: CARD, borderRadius: 10, padding: 12, marginBottom: 8,
+    borderWidth: 1, borderColor: '#243550',
+  },
+  medicoHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  medicoTipo: { flex: 1, color: TEXT, fontSize: 13, fontWeight: '600' },
+  diasBadge: { backgroundColor: RED + '22', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  diasText: { color: RED, fontSize: 11, fontWeight: '700' },
+  medicoMeta: { color: TEXT2, fontSize: 12, marginBottom: 2 },
+  medicoFecha: { color: TEXT2, fontSize: 11 },
 });

@@ -36,3 +36,26 @@ export async function getPartidosByEquipo(equipoId: number): Promise<Partido[]> 
   const response = await client.get<Partido[]>('/partidos', { params: { equipoId } });
   return response.data;
 }
+
+export interface PartidoCreateRequest {
+  equipoId: number;
+  fechaHora: string;
+  rival: string;
+  tipo: 'local' | 'visitante' | 'neutral';
+  campo?: string;
+  competicion?: string;
+  temporada?: string;
+  golesFavor?: number;
+  golesContra?: number;
+  notas?: string;
+}
+
+export async function createPartido(data: PartidoCreateRequest): Promise<Partido> {
+  const response = await client.post<Partido>('/partidos', data);
+  return response.data;
+}
+
+export async function updatePartido(id: number, data: PartidoCreateRequest): Promise<Partido> {
+  const response = await client.put<Partido>(`/partidos/${id}`, data);
+  return response.data;
+}
