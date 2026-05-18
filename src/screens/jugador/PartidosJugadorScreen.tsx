@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
@@ -7,17 +7,7 @@ import { getPartidos } from '../../api/partidos';
 import { getAlineacionesByPartido } from '../../api/alineaciones';
 import type { Partido } from '../../api/partidos';
 import type { Alineacion } from '../../api/alineaciones';
-
-const NAVY = '#0D1B2A';
-const GOLD = '#C9A84C';
-const CARD = '#1A2D42';
-const SIDEBAR = '#0A1628';
-const TEXT = '#FFFFFF';
-const TEXT2 = '#8899AA';
-const GREEN = '#2ECC71';
-const RED = '#E74C3C';
-const ORANGE = '#F39C12';
-const BLUE = '#3498DB';
+import { useTheme, type Theme } from '../../theme';
 
 // ─── Animation helpers ────────────────────────────────────────
 
@@ -35,14 +25,28 @@ function FadeSlide({ delay = 0, fromY = 20, children, style }: { delay?: number;
 
 // ─────────────────────────────────────────────────────────────
 
-function valorColor(v: number | null) {
-  if (!v) return TEXT2;
-  if (v >= 8) return GREEN;
-  if (v >= 6) return GOLD;
-  return RED;
+function MiniStat({ icon, value, color }: { icon: any; value: string; color: string }) {
+  return (
+    <View style={miniStatStyle.row}>
+      {icon === 'A'
+        ? <Text style={{ fontSize: 12, fontWeight: '900', color, lineHeight: 13 }}>A</Text>
+        : icon === 'rect'
+        ? <View style={{ width: 8, height: 11, backgroundColor: color, borderRadius: 2 }} />
+        : <Ionicons name={icon} size={13} color={color} />}
+      <Text style={[miniStatStyle.text, { color }]}>{value}</Text>
+    </View>
+  );
 }
 
+const miniStatStyle = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  text: { fontSize: 12, fontWeight: '600' },
+});
+
 function PartidoRow({ partido, jugadorId, index }: { partido: Partido; jugadorId: number; index: number }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
+
   const { data: alineaciones } = useQuery({
     queryKey: ['alineaciones', partido.id],
     queryFn: () => getAlineacionesByPartido(partido.id),
@@ -53,7 +57,14 @@ function PartidoRow({ partido, jugadorId, index }: { partido: Partido; jugadorId
   if (!myAlin) return null;
 
   const fecha = new Date(partido.fechaHora);
-  const resultColor = partido.resultado === 'victoria' ? GREEN : partido.resultado === 'derrota' ? RED : GOLD;
+  const resultColor = partido.resultado === 'victoria' ? t.green : partido.resultado === 'derrota' ? t.red : t.gold;
+
+  function valorColor(v: number | null) {
+    if (!v) return t.text2;
+    if (v >= 8) return t.green;
+    if (v >= 6) return t.gold;
+    return t.red;
+  }
 
   return (
     <FadeSlide delay={index * 60}>
@@ -84,11 +95,11 @@ function PartidoRow({ partido, jugadorId, index }: { partido: Partido; jugadorId
 
         {/* Stats del jugador en ese partido */}
         <View style={s.statsBar}>
-          <MiniStat icon="time-outline" value={`${myAlin.minutosJugados}'`} color={TEXT2} />
-          {myAlin.goles > 0 && <MiniStat icon="football" value={String(myAlin.goles)} color={GREEN} />}
-          {myAlin.asistencias > 0 && <MiniStat icon="git-branch-outline" value={String(myAlin.asistencias)} color={BLUE} />}
-          {myAlin.tarjetasAmarillas > 0 && <MiniStat icon="card" value={String(myAlin.tarjetasAmarillas)} color={ORANGE} />}
-          {myAlin.tarjetasRojas > 0 && <MiniStat icon="card" value={String(myAlin.tarjetasRojas)} color={RED} />}
+          <MiniStat icon="time-outline" value={`${myAlin.minutosJugados}'`} color={t.text2} />
+          {myAlin.goles > 0 && <MiniStat icon="football" value={String(myAlin.goles)} color={t.green} />}
+          {myAlin.asistencias > 0 && <MiniStat icon="A" value={String(myAlin.asistencias)} color={t.blue} />}
+          {myAlin.tarjetasAmarillas > 0 && <MiniStat icon="rect" value={String(myAlin.tarjetasAmarillas)} color={t.orange} />}
+          {myAlin.tarjetasRojas > 0 && <MiniStat icon="rect" value={String(myAlin.tarjetasRojas)} color={t.red} />}
           {myAlin.posicionPartido && (
             <View style={s.posBadge}>
               <Text style={s.posText}>{myAlin.posicionPartido}</Text>
@@ -107,7 +118,7 @@ function PartidoRow({ partido, jugadorId, index }: { partido: Partido; jugadorId
         {/* Nota del entrenador */}
         {myAlin.notaEntrenador && (
           <View style={s.notaBox}>
-            <Ionicons name="chatbubble-outline" size={12} color={GOLD} />
+            <Ionicons name="chatbubble-outline" size={12} color={t.gold} />
             <Text style={s.notaText} numberOfLines={2}>{myAlin.notaEntrenador}</Text>
           </View>
         )}
@@ -116,17 +127,10 @@ function PartidoRow({ partido, jugadorId, index }: { partido: Partido; jugadorId
   );
 }
 
-function MiniStat({ icon, value, color }: { icon: any; value: string; color: string }) {
-  return (
-    <View style={s.miniStat}>
-      <Ionicons name={icon} size={13} color={color} />
-      <Text style={[s.miniStatText, { color }]}>{value}</Text>
-    </View>
-  );
-}
-
 export default function PartidosJugadorScreen() {
   const { user } = useAuth();
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const jugadorId = user?.jugadorId ?? 0;
 
   const { data: partidos, isLoading, refetch } = useQuery({
@@ -151,7 +155,7 @@ export default function PartidosJugadorScreen() {
         refreshing={isLoading}
         ListEmptyComponent={
           <View style={s.empty}>
-            <Ionicons name="football-outline" size={40} color={TEXT2} />
+            <Ionicons name="football-outline" size={40} color={t.text2} />
             <Text style={s.emptyText}>Sin partidos jugados</Text>
           </View>
         }
@@ -160,41 +164,41 @@ export default function PartidosJugadorScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: NAVY },
-  card: {
-    backgroundColor: CARD, borderRadius: 14, marginBottom: 10,
-    borderWidth: 1, borderColor: '#243550', overflow: 'hidden',
-  },
-  cardTop: { flexDirection: 'row', alignItems: 'center', padding: 14 },
-  dateBox: {
-    backgroundColor: SIDEBAR, borderRadius: 10, width: 48, paddingVertical: 8,
-    alignItems: 'center', marginRight: 14, borderWidth: 1, borderColor: GOLD + '33',
-  },
-  dateDay: { fontSize: 18, fontWeight: '800', color: GOLD, lineHeight: 20 },
-  dateMonth: { fontSize: 9, color: TEXT2, fontWeight: '700' },
-  cardInfo: { flex: 1 },
-  rival: { fontSize: 15, fontWeight: '700', color: TEXT },
-  meta: { fontSize: 11, color: TEXT2, marginTop: 2 },
-  marcador: { fontSize: 15, fontWeight: '800', marginTop: 3 },
-  resultBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  resultText: { color: '#fff', fontWeight: '800', fontSize: 12 },
-  statsBar: {
-    flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap',
-    paddingHorizontal: 14, paddingBottom: 12, gap: 8,
-    borderTopWidth: 1, borderTopColor: '#243550', paddingTop: 10,
-  },
-  miniStat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  miniStatText: { fontSize: 12, fontWeight: '600' },
-  posBadge: { backgroundColor: '#243550', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  posText: { fontSize: 10, color: TEXT2, fontWeight: '700' },
-  valorChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
-  valorText: { fontSize: 12, fontWeight: '800' },
-  notaBox: {
-    flexDirection: 'row', alignItems: 'flex-start', gap: 6,
-    paddingHorizontal: 14, paddingBottom: 12,
-  },
-  notaText: { flex: 1, fontSize: 12, color: TEXT2, fontStyle: 'italic' },
-  empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
-  emptyText: { color: TEXT2, fontSize: 14 },
-});
+function makeStyles(t: Theme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.bg },
+    card: {
+      backgroundColor: t.card, borderRadius: 14, marginBottom: 10,
+      borderWidth: 1, borderColor: t.border, overflow: 'hidden',
+    },
+    cardTop: { flexDirection: 'row', alignItems: 'center', padding: 14 },
+    dateBox: {
+      backgroundColor: t.sidebar, borderRadius: 10, width: 48, paddingVertical: 8,
+      alignItems: 'center', marginRight: 14, borderWidth: 1, borderColor: t.gold + '33',
+    },
+    dateDay: { fontSize: 18, fontWeight: '800', color: t.gold, lineHeight: 20 },
+    dateMonth: { fontSize: 9, color: t.text2, fontWeight: '700' },
+    cardInfo: { flex: 1 },
+    rival: { fontSize: 15, fontWeight: '700', color: t.text },
+    meta: { fontSize: 11, color: t.text2, marginTop: 2 },
+    marcador: { fontSize: 15, fontWeight: '800', marginTop: 3 },
+    resultBadge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    resultText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+    statsBar: {
+      flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap',
+      paddingHorizontal: 14, paddingBottom: 12, gap: 8,
+      borderTopWidth: 1, borderTopColor: t.border, paddingTop: 10,
+    },
+    posBadge: { backgroundColor: t.metaChip, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+    posText: { fontSize: 10, color: t.text2, fontWeight: '700' },
+    valorChip: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
+    valorText: { fontSize: 12, fontWeight: '800' },
+    notaBox: {
+      flexDirection: 'row', alignItems: 'flex-start', gap: 6,
+      paddingHorizontal: 14, paddingBottom: 12,
+    },
+    notaText: { flex: 1, fontSize: 12, color: t.text2, fontStyle: 'italic' },
+    empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
+    emptyText: { color: t.text2, fontSize: 14 },
+  });
+}

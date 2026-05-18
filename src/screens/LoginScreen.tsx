@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,19 +10,16 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-
-const NAVY = '#0D1B2A';
-const GOLD = '#C9A84C';
-const CARD = '#1A2D42';
-const SIDEBAR = '#0A1628';
-const TEXT_PRIMARY = '#FFFFFF';
-const TEXT_SECONDARY = '#8899AA';
+import { useTheme, type Theme } from '../theme';
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,31 +43,31 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={s.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.logoSection}>
-          <View style={styles.logoCircle}>
-            <Ionicons name="football" size={48} color={GOLD} />
+      <ScrollView contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled">
+        <View style={s.logoSection}>
+          <View style={s.logoCircle}>
+            <Image source={require('../../assets/icon.png')} style={{ width: 100, height: 100, borderRadius: 50 }} resizeMode="cover" />
           </View>
-          <Text style={styles.appName}>SCOUTEO</Text>
-          <Text style={styles.appSubtitle}>Gestión de Club de Fútbol</Text>
+          <Text style={s.appName}>SCOUTEO</Text>
+          <Text style={s.appSubtitle}>Gestión de Club de Fútbol</Text>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Iniciar Sesión</Text>
+        <View style={s.card}>
+          <Text style={s.cardTitle}>Iniciar Sesión</Text>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Correo electrónico</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="mail-outline" size={18} color={TEXT_SECONDARY} style={styles.inputIcon} />
+          <View style={s.inputGroup}>
+            <Text style={s.label}>Correo electrónico</Text>
+            <View style={s.inputWrapper}>
+              <Ionicons name="mail-outline" size={18} color={t.text2} style={s.inputIcon} />
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={email}
                 onChangeText={setEmail}
                 placeholder="tu@email.com"
-                placeholderTextColor={TEXT_SECONDARY}
+                placeholderTextColor={t.text2}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -78,153 +75,153 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Contraseña</Text>
-            <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={18} color={TEXT_SECONDARY} style={styles.inputIcon} />
+          <View style={s.inputGroup}>
+            <Text style={s.label}>Contraseña</Text>
+            <View style={s.inputWrapper}>
+              <Ionicons name="lock-closed-outline" size={18} color={t.text2} style={s.inputIcon} />
               <TextInput
-                style={styles.input}
+                style={s.input}
                 value={password}
                 onChangeText={setPassword}
                 placeholder="••••••••"
-                placeholderTextColor={TEXT_SECONDARY}
+                placeholderTextColor={t.text2}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeButton}>
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={s.eyeButton}>
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={18}
-                  color={TEXT_SECONDARY}
+                  color={t.text2}
                 />
               </TouchableOpacity>
             </View>
           </View>
 
           <TouchableOpacity
-            style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+            style={[s.loginButton, loading && s.loginButtonDisabled]}
             onPress={handleLogin}
             disabled={loading}
             activeOpacity={0.85}
           >
             {loading ? (
-              <ActivityIndicator color={NAVY} size="small" />
+              <ActivityIndicator color={t.bg} size="small" />
             ) : (
-              <Text style={styles.loginButtonText}>ENTRAR</Text>
+              <Text style={s.loginButtonText}>ENTRAR</Text>
             )}
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.footer}>Scouteo v1.0 · Gestión deportiva profesional</Text>
+        <Text style={s.footer}>Scouteo v1.0 · Gestión deportiva profesional</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: NAVY,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 40,
-  },
-  logoSection: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  logoCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: SIDEBAR,
-    borderWidth: 2,
-    borderColor: GOLD,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  appName: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: GOLD,
-    letterSpacing: 6,
-    marginBottom: 4,
-  },
-  appSubtitle: {
-    fontSize: 13,
-    color: TEXT_SECONDARY,
-    letterSpacing: 1,
-  },
-  card: {
-    backgroundColor: CARD,
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#243550',
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: TEXT_PRIMARY,
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  inputGroup: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: TEXT_SECONDARY,
-    marginBottom: 6,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: NAVY,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#243550',
-    paddingHorizontal: 12,
-  },
-  inputIcon: {
-    marginRight: 8,
-  },
-  input: {
-    flex: 1,
-    color: TEXT_PRIMARY,
-    fontSize: 15,
-    paddingVertical: 14,
-  },
-  eyeButton: {
-    padding: 4,
-  },
-  loginButton: {
-    backgroundColor: GOLD,
-    borderRadius: 10,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  loginButtonDisabled: {
-    opacity: 0.7,
-  },
-  loginButtonText: {
-    color: NAVY,
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 2,
-  },
-  footer: {
-    textAlign: 'center',
-    color: TEXT_SECONDARY,
-    fontSize: 11,
-    marginTop: 32,
-  },
-});
+function makeStyles(t: Theme) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: t.bg,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingHorizontal: 24,
+      paddingVertical: 40,
+    },
+    logoSection: {
+      alignItems: 'center',
+      marginBottom: 40,
+    },
+    logoCircle: {
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      backgroundColor: 'transparent',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    appName: {
+      fontSize: 32,
+      fontWeight: '800',
+      color: t.gold,
+      letterSpacing: 6,
+      marginBottom: 4,
+    },
+    appSubtitle: {
+      fontSize: 13,
+      color: t.text2,
+      letterSpacing: 1,
+    },
+    card: {
+      backgroundColor: t.card,
+      borderRadius: 16,
+      padding: 24,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    cardTitle: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: t.text,
+      marginBottom: 24,
+      textAlign: 'center',
+    },
+    inputGroup: {
+      marginBottom: 16,
+    },
+    label: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: t.text2,
+      marginBottom: 6,
+      letterSpacing: 0.5,
+      textTransform: 'uppercase',
+    },
+    inputWrapper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: t.inputBg,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: t.border,
+      paddingHorizontal: 12,
+    },
+    inputIcon: {
+      marginRight: 8,
+    },
+    input: {
+      flex: 1,
+      color: t.text,
+      fontSize: 15,
+      paddingVertical: 14,
+    },
+    eyeButton: {
+      padding: 4,
+    },
+    loginButton: {
+      backgroundColor: t.gold,
+      borderRadius: 10,
+      paddingVertical: 16,
+      alignItems: 'center',
+      marginTop: 8,
+    },
+    loginButtonDisabled: {
+      opacity: 0.7,
+    },
+    loginButtonText: {
+      color: t.bg,
+      fontSize: 15,
+      fontWeight: '800',
+      letterSpacing: 2,
+    },
+    footer: {
+      textAlign: 'center',
+      color: t.text2,
+      fontSize: 11,
+      marginTop: 32,
+    },
+  });
+}

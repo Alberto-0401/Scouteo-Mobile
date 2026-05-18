@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -23,15 +23,7 @@ import {
 } from '../../api/alineaciones';
 import { getJugadoresByEquipo } from '../../api/jugadores';
 import { Partido } from '../../api/partidos';
-
-const NAVY = '#0D1B2A';
-const GOLD = '#C9A84C';
-const CARD = '#1A2D42';
-const SIDEBAR = '#0A1628';
-const TEXT_PRIMARY = '#FFFFFF';
-const TEXT_SECONDARY = '#8899AA';
-const SUCCESS = '#2ECC71';
-const ERROR = '#E74C3C';
+import { useTheme, type Theme } from '../../theme';
 
 interface Props {
   partido: Partido;
@@ -67,6 +59,8 @@ const defaultForm = (): StatsForm => ({
 });
 
 export default function AlineacionScreen({ partido, onClose }: Props) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [editingAlineacion, setEditingAlineacion] = useState<Alineacion | null>(null);
@@ -162,83 +156,83 @@ export default function AlineacionScreen({ partido, onClose }: Props) {
   const jugadoresDisponibles = (jugadores ?? []).filter((j) => !alineacionIds.has(j.id));
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onClose} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={TEXT_PRIMARY} />
+    <SafeAreaView style={s.safeArea}>
+      <View style={s.header}>
+        <TouchableOpacity onPress={onClose} style={s.backBtn}>
+          <Ionicons name="arrow-back" size={22} color={t.text} />
         </TouchableOpacity>
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.headerTitle}>Alineación</Text>
-          <Text style={styles.headerSub}>vs {partido.rival}</Text>
+          <Text style={s.headerTitle}>Alineación</Text>
+          <Text style={s.headerSub}>vs {partido.rival}</Text>
         </View>
-        <TouchableOpacity onPress={openCreate} style={styles.addBtn}>
-          <Ionicons name="add" size={22} color={NAVY} />
+        <TouchableOpacity onPress={openCreate} style={s.addBtn}>
+          <Ionicons name="add" size={22} color={t.bg} />
         </TouchableOpacity>
       </View>
 
       {loadingAlineaciones ? (
-        <ActivityIndicator color={GOLD} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={t.gold} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={alineaciones}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="people-outline" size={40} color={TEXT_SECONDARY} />
-              <Text style={styles.emptyText}>Sin jugadores alineados</Text>
-              <Text style={styles.emptyHint}>Pulsa + para añadir jugadores</Text>
+            <View style={s.empty}>
+              <Ionicons name="people-outline" size={40} color={t.text2} />
+              <Text style={s.emptyText}>Sin jugadores alineados</Text>
+              <Text style={s.emptyHint}>Pulsa + para añadir jugadores</Text>
             </View>
           }
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.jugadorCard} onPress={() => openEdit(item)}>
-              <View style={styles.dorsalBox}>
-                <Text style={styles.dorsalText}>{item.dorsal}</Text>
+            <TouchableOpacity style={s.jugadorCard} onPress={() => openEdit(item)}>
+              <View style={s.dorsalBox}>
+                <Text style={s.dorsalText}>{item.dorsal}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.jugadorName}>{item.jugadorNombre} {item.jugadorApellidos}</Text>
-                <Text style={styles.minutos}>{item.minutoEntrada}' - {item.minutoSalida}' ({item.minutosJugados} min)</Text>
+                <Text style={s.jugadorName}>{item.jugadorNombre} {item.jugadorApellidos}</Text>
+                <Text style={s.minutos}>{item.minutoEntrada}' - {item.minutoSalida}' ({item.minutosJugados} min)</Text>
               </View>
-              <View style={styles.statsRow}>
-                {item.goles > 0 && <StatBubble icon="football" value={item.goles} color={SUCCESS} />}
-                {item.asistencias > 0 && <StatBubble icon="hand-left" value={item.asistencias} color="#3498DB" />}
-                {item.tarjetasAmarillas > 0 && <StatBubble icon="square" value={item.tarjetasAmarillas} color="#F39C12" />}
-                {item.tarjetasRojas > 0 && <StatBubble icon="square" value={item.tarjetasRojas} color={ERROR} />}
+              <View style={s.statsRow}>
+                {item.goles > 0 && <StatBubble icon="football" value={item.goles} color={t.green} />}
+                {item.asistencias > 0 && <StatBubble icon="hand-left" value={item.asistencias} color={t.blue} />}
+                {item.tarjetasAmarillas > 0 && <StatBubble icon="square" value={item.tarjetasAmarillas} color={t.orange} />}
+                {item.tarjetasRojas > 0 && <StatBubble icon="square" value={item.tarjetasRojas} color={t.red} />}
                 {item.valoracion !== null && (
-                  <View style={styles.valoracionBadge}>
-                    <Text style={styles.valoracionText}>{Number(item.valoracion).toFixed(1)}</Text>
+                  <View style={s.valoracionBadge}>
+                    <Text style={s.valoracionText}>{Number(item.valoracion).toFixed(1)}</Text>
                   </View>
                 )}
               </View>
-              <Ionicons name="chevron-forward" size={16} color={TEXT_SECONDARY} />
+              <Ionicons name="chevron-forward" size={16} color={t.text2} />
             </TouchableOpacity>
           )}
         />
       )}
 
       <Modal visible={showModal} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+        <View style={s.modalOverlay}>
+          <View style={s.modalContainer}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>
                 {editingAlineacion ? 'Editar Stats' : 'Añadir Jugador'}
               </Text>
               <TouchableOpacity onPress={() => setShowModal(false)}>
-                <Ionicons name="close" size={22} color={TEXT_SECONDARY} />
+                <Ionicons name="close" size={22} color={t.text2} />
               </TouchableOpacity>
             </View>
-            <ScrollView style={styles.modalBody} keyboardShouldPersistTaps="handled">
+            <ScrollView style={s.modalBody} keyboardShouldPersistTaps="handled">
               {!editingAlineacion && (
                 <>
-                  <Text style={styles.fieldLabel}>Jugador</Text>
+                  <Text style={s.fieldLabel}>Jugador</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }}>
                     {jugadoresDisponibles.map((j) => (
                       <TouchableOpacity
                         key={j.id}
-                        style={[styles.jugadorChip, selectedJugadorId === j.id && styles.jugadorChipSelected]}
+                        style={[s.jugadorChip, selectedJugadorId === j.id && s.jugadorChipSelected]}
                         onPress={() => setSelectedJugadorId(j.id)}
                       >
-                        <Text style={[styles.jugadorChipText, selectedJugadorId === j.id && { color: GOLD }]}>
+                        <Text style={[s.jugadorChipText, selectedJugadorId === j.id && { color: t.gold }]}>
                           {j.dorsal} · {j.nombre} {j.apellidos}
                         </Text>
                       </TouchableOpacity>
@@ -247,75 +241,75 @@ export default function AlineacionScreen({ partido, onClose }: Props) {
                 </>
               )}
 
-              <View style={styles.formRow}>
-                <View style={styles.formField}>
-                  <Text style={styles.fieldLabel}>Min. Entrada</Text>
-                  <TextInput style={styles.textInput} value={form.minutoEntrada}
+              <View style={s.formRow}>
+                <View style={s.formField}>
+                  <Text style={s.fieldLabel}>Min. Entrada</Text>
+                  <TextInput style={s.textInput} value={form.minutoEntrada}
                     onChangeText={(v) => setForm({ ...form, minutoEntrada: v })}
-                    keyboardType="numeric" placeholderTextColor={TEXT_SECONDARY} />
+                    keyboardType="numeric" placeholderTextColor={t.text2} />
                 </View>
-                <View style={styles.formField}>
-                  <Text style={styles.fieldLabel}>Min. Salida</Text>
-                  <TextInput style={styles.textInput} value={form.minutoSalida}
+                <View style={s.formField}>
+                  <Text style={s.fieldLabel}>Min. Salida</Text>
+                  <TextInput style={s.textInput} value={form.minutoSalida}
                     onChangeText={(v) => setForm({ ...form, minutoSalida: v })}
-                    keyboardType="numeric" placeholderTextColor={TEXT_SECONDARY} />
+                    keyboardType="numeric" placeholderTextColor={t.text2} />
                 </View>
               </View>
 
-              <View style={styles.formRow}>
-                <NumericField label="Goles" value={form.goles} onChange={(v) => setForm({ ...form, goles: v })} />
-                <NumericField label="Asist." value={form.asistencias} onChange={(v) => setForm({ ...form, asistencias: v })} />
-                <NumericField label="Amarillas" value={form.tarjetasAmarillas} onChange={(v) => setForm({ ...form, tarjetasAmarillas: v })} />
-                <NumericField label="Rojas" value={form.tarjetasRojas} onChange={(v) => setForm({ ...form, tarjetasRojas: v })} />
+              <View style={s.formRow}>
+                <NumericField label="Goles" value={form.goles} onChange={(v) => setForm({ ...form, goles: v })} t={t} s={s} />
+                <NumericField label="Asist." value={form.asistencias} onChange={(v) => setForm({ ...form, asistencias: v })} t={t} s={s} />
+                <NumericField label="Amarillas" value={form.tarjetasAmarillas} onChange={(v) => setForm({ ...form, tarjetasAmarillas: v })} t={t} s={s} />
+                <NumericField label="Rojas" value={form.tarjetasRojas} onChange={(v) => setForm({ ...form, tarjetasRojas: v })} t={t} s={s} />
               </View>
-              <View style={styles.formRow}>
-                <NumericField label="Paradas" value={form.paradas} onChange={(v) => setForm({ ...form, paradas: v })} />
-                <NumericField label="G. Encaj." value={form.golesEncajados} onChange={(v) => setForm({ ...form, golesEncajados: v })} />
+              <View style={s.formRow}>
+                <NumericField label="Paradas" value={form.paradas} onChange={(v) => setForm({ ...form, paradas: v })} t={t} s={s} />
+                <NumericField label="G. Encaj." value={form.golesEncajados} onChange={(v) => setForm({ ...form, golesEncajados: v })} t={t} s={s} />
               </View>
 
-              <View style={styles.switchRow}>
-                <Text style={styles.fieldLabel}>Portería a cero</Text>
+              <View style={s.switchRow}>
+                <Text style={s.fieldLabel}>Portería a cero</Text>
                 <Switch
                   value={form.porteriaCero}
                   onValueChange={(v) => setForm({ ...form, porteriaCero: v })}
-                  thumbColor={form.porteriaCero ? GOLD : TEXT_SECONDARY}
-                  trackColor={{ false: '#243550', true: GOLD + '55' }}
+                  thumbColor={form.porteriaCero ? t.gold : t.text2}
+                  trackColor={{ false: t.border, true: t.gold + '55' }}
                 />
               </View>
 
-              <Text style={styles.fieldLabel}>Valoración (0–10)</Text>
+              <Text style={s.fieldLabel}>Valoración (0–10)</Text>
               <TextInput
-                style={styles.textInput}
+                style={s.textInput}
                 value={form.valoracion}
                 onChangeText={(v) => setForm({ ...form, valoracion: v })}
                 keyboardType="decimal-pad"
                 placeholder="Ej: 7.5"
-                placeholderTextColor={TEXT_SECONDARY}
+                placeholderTextColor={t.text2}
               />
 
-              <Text style={styles.fieldLabel}>Nota del entrenador</Text>
+              <Text style={s.fieldLabel}>Nota del entrenador</Text>
               <TextInput
-                style={[styles.textInput, { height: 72, textAlignVertical: 'top' }]}
+                style={[s.textInput, { height: 72, textAlignVertical: 'top' }]}
                 value={form.notaEntrenador}
                 onChangeText={(v) => setForm({ ...form, notaEntrenador: v })}
                 placeholder="Observaciones..."
-                placeholderTextColor={TEXT_SECONDARY}
+                placeholderTextColor={t.text2}
                 multiline
               />
             </ScrollView>
-            <View style={styles.modalFooter}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowModal(false)}>
-                <Text style={styles.cancelBtnText}>Cancelar</Text>
+            <View style={s.modalFooter}>
+              <TouchableOpacity style={s.cancelBtn} onPress={() => setShowModal(false)}>
+                <Text style={s.cancelBtnText}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.confirmBtn}
+                style={s.confirmBtn}
                 onPress={handleSave}
                 disabled={createMutation.isPending || updateMutation.isPending}
               >
                 {(createMutation.isPending || updateMutation.isPending) ? (
-                  <ActivityIndicator color={NAVY} size="small" />
+                  <ActivityIndicator color={t.bg} size="small" />
                 ) : (
-                  <Text style={styles.confirmBtnText}>Guardar</Text>
+                  <Text style={s.confirmBtnText}>Guardar</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -326,16 +320,16 @@ export default function AlineacionScreen({ partido, onClose }: Props) {
   );
 }
 
-function NumericField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function NumericField({ label, value, onChange, t, s }: { label: string; value: string; onChange: (v: string) => void; t: Theme; s: any }) {
   return (
     <View style={{ flex: 1, marginHorizontal: 4 }}>
-      <Text style={{ fontSize: 10, fontWeight: '700', color: TEXT_SECONDARY, textTransform: 'uppercase', marginBottom: 4 }}>{label}</Text>
+      <Text style={{ fontSize: 10, fontWeight: '700', color: t.text2, textTransform: 'uppercase', marginBottom: 4 }}>{label}</Text>
       <TextInput
-        style={[styles.textInput, { textAlign: 'center', paddingHorizontal: 6 }]}
+        style={[s.textInput, { textAlign: 'center', paddingHorizontal: 6 }]}
         value={value}
         onChangeText={onChange}
         keyboardType="numeric"
-        placeholderTextColor={TEXT_SECONDARY}
+        placeholderTextColor={t.text2}
       />
     </View>
   );
@@ -350,142 +344,144 @@ function StatBubble({ icon, value, color }: { icon: keyof typeof Ionicons.glyphM
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: NAVY },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: SIDEBAR,
-    borderBottomWidth: 1,
-    borderBottomColor: '#243550',
-  },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: TEXT_PRIMARY },
-  headerSub: { fontSize: 12, color: TEXT_SECONDARY },
-  addBtn: {
-    backgroundColor: GOLD,
-    borderRadius: 22,
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  jugadorCard: {
-    backgroundColor: CARD,
-    borderRadius: 12,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#243550',
-  },
-  dorsalBox: {
-    backgroundColor: NAVY,
-    borderRadius: 8,
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: GOLD + '44',
-  },
-  dorsalText: { fontSize: 15, fontWeight: '800', color: GOLD },
-  jugadorName: { fontSize: 14, fontWeight: '700', color: TEXT_PRIMARY },
-  minutos: { fontSize: 11, color: TEXT_SECONDARY, marginTop: 2 },
-  statsRow: { flexDirection: 'row', alignItems: 'center', marginRight: 8 },
-  valoracionBadge: {
-    backgroundColor: GOLD + '22',
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginRight: 6,
-  },
-  valoracionText: { fontSize: 12, color: GOLD, fontWeight: '800' },
-  empty: { alignItems: 'center', paddingTop: 60, gap: 8 },
-  emptyText: { color: TEXT_SECONDARY, fontSize: 15, fontWeight: '600' },
-  emptyHint: { color: TEXT_SECONDARY + '88', fontSize: 12 },
-  modalOverlay: { flex: 1, backgroundColor: '#00000080', justifyContent: 'flex-end' },
-  modalContainer: {
-    backgroundColor: SIDEBAR,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: '92%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#243550',
-  },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: TEXT_PRIMARY },
-  modalBody: { padding: 16 },
-  fieldLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: TEXT_SECONDARY,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 6,
-    marginTop: 12,
-  },
-  textInput: {
-    backgroundColor: NAVY,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#243550',
-    color: TEXT_PRIMARY,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 14,
-  },
-  formRow: { flexDirection: 'row', marginHorizontal: -4 },
-  formField: { flex: 1, marginHorizontal: 4 },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-  jugadorChip: {
-    backgroundColor: CARD,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginRight: 8,
-    borderWidth: 1,
-    borderColor: '#243550',
-  },
-  jugadorChipSelected: { borderColor: GOLD + '88', backgroundColor: GOLD + '22' },
-  jugadorChipText: { color: TEXT_SECONDARY, fontSize: 13, fontWeight: '600' },
-  modalFooter: {
-    flexDirection: 'row',
-    padding: 16,
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#243550',
-  },
-  cancelBtn: {
-    flex: 1,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    backgroundColor: CARD,
-    borderWidth: 1,
-    borderColor: '#243550',
-  },
-  cancelBtnText: { color: TEXT_SECONDARY, fontWeight: '600', fontSize: 14 },
-  confirmBtn: {
-    flex: 2,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    backgroundColor: GOLD,
-  },
-  confirmBtnText: { color: NAVY, fontWeight: '800', fontSize: 14 },
-});
+function makeStyles(t: Theme) {
+  return StyleSheet.create({
+    safeArea: { flex: 1, backgroundColor: t.bg },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      backgroundColor: t.sidebar,
+      borderBottomWidth: 1,
+      borderBottomColor: t.border,
+    },
+    backBtn: { padding: 4 },
+    headerTitle: { fontSize: 16, fontWeight: '700', color: t.text },
+    headerSub: { fontSize: 12, color: t.text2 },
+    addBtn: {
+      backgroundColor: t.gold,
+      borderRadius: 22,
+      width: 40,
+      height: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    jugadorCard: {
+      backgroundColor: t.card,
+      borderRadius: 12,
+      padding: 14,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    dorsalBox: {
+      backgroundColor: t.bg,
+      borderRadius: 8,
+      width: 38,
+      height: 38,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 12,
+      borderWidth: 1,
+      borderColor: t.gold + '44',
+    },
+    dorsalText: { fontSize: 15, fontWeight: '800', color: t.gold },
+    jugadorName: { fontSize: 14, fontWeight: '700', color: t.text },
+    minutos: { fontSize: 11, color: t.text2, marginTop: 2 },
+    statsRow: { flexDirection: 'row', alignItems: 'center', marginRight: 8 },
+    valoracionBadge: {
+      backgroundColor: t.gold + '22',
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      marginRight: 6,
+    },
+    valoracionText: { fontSize: 12, color: t.gold, fontWeight: '800' },
+    empty: { alignItems: 'center', paddingTop: 60, gap: 8 },
+    emptyText: { color: t.text2, fontSize: 15, fontWeight: '600' },
+    emptyHint: { color: t.text2 + '88', fontSize: 12 },
+    modalOverlay: { flex: 1, backgroundColor: '#00000080', justifyContent: 'flex-end' },
+    modalContainer: {
+      backgroundColor: t.sidebar,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      maxHeight: '92%',
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 20,
+      borderBottomWidth: 1,
+      borderBottomColor: t.border,
+    },
+    modalTitle: { fontSize: 17, fontWeight: '700', color: t.text },
+    modalBody: { padding: 16 },
+    fieldLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: t.text2,
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+      marginBottom: 6,
+      marginTop: 12,
+    },
+    textInput: {
+      backgroundColor: t.bg,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: t.border,
+      color: t.text,
+      paddingHorizontal: 12,
+      paddingVertical: 11,
+      fontSize: 14,
+    },
+    formRow: { flexDirection: 'row', marginHorizontal: -4 },
+    formField: { flex: 1, marginHorizontal: 4 },
+    switchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
+    jugadorChip: {
+      backgroundColor: t.card,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      marginRight: 8,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    jugadorChipSelected: { borderColor: t.gold + '88', backgroundColor: t.gold + '22' },
+    jugadorChipText: { color: t.text2, fontSize: 13, fontWeight: '600' },
+    modalFooter: {
+      flexDirection: 'row',
+      padding: 16,
+      gap: 12,
+      borderTopWidth: 1,
+      borderTopColor: t.border,
+    },
+    cancelBtn: {
+      flex: 1,
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: 'center',
+      backgroundColor: t.card,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    cancelBtnText: { color: t.text2, fontWeight: '600', fontSize: 14 },
+    confirmBtn: {
+      flex: 2,
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: 'center',
+      backgroundColor: t.gold,
+    },
+    confirmBtnText: { color: t.bg, fontWeight: '800', fontSize: 14 },
+  });
+}

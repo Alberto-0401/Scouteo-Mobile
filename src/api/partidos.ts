@@ -59,3 +59,7 @@ export async function updatePartido(id: number, data: PartidoCreateRequest): Pro
   const response = await client.put<Partido>(`/partidos/${id}`, data);
   return response.data;
 }
+
+export async function deletePartido(id: number): Promise<void> {
+  await client.delete(`/partidos/${id}`);
+}

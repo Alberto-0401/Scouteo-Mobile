@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../theme';
 import LoginScreen from '../screens/LoginScreen';
 import EntrenadorNavigator from './EntrenadorNavigator';
 import JugadorNavigator from './JugadorNavigator';
@@ -17,11 +18,12 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function AppNavigator() {
   const { user, isLoading } = useAuth();
+  const t = useTheme();
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0D1B2A', justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#C9A84C" />
+      <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={t.gold} />
       </View>
     );
   }

@@ -1,25 +1,19 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Pressable, Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   getAsistenciasByEntrenamiento, registrarAsistencia, actualizarAsistencia,
 } from '../../api/asistencias';
-import { getJugadoresByEquipo } from '../../api/jugadores';
+import { getJugadores } from '../../api/jugadores';
 import { useAuth } from '../../context/AuthContext';
-import type { EntrenamientosStackParamList } from '../../navigation/EntrenadorNavigator';
+import { useTheme, type Theme } from '../../theme';
 
-const NAVY = '#0D1B2A';
-const GOLD = '#C9A84C';
-const CARD = '#1A2D42';
-const TEXT = '#FFFFFF';
-const TEXT2 = '#8899AA';
-const GREEN = '#2ECC71';
-const RED = '#E74C3C';
-const ORANGE = '#F39C12';
+type EstadoAsistencia = 'asistio' | 'falta_justificada' | 'falta_injustificada';
+import type { EntrenamientosStackParamList } from '../../navigation/EntrenadorNavigator';
 
 type Props = NativeStackScreenProps<EntrenamientosStackParamList, 'EntrenamientoDetalle'>;
 
@@ -52,25 +46,34 @@ function ScalePressable({ onPress, style, children }: { onPress: () => void; sty
 
 // ─────────────────────────────────────────────────────────────
 
-function PlayerRow({ jugador, asistencia, onToggle, index }: {
-  jugador: any; asistencia: any; onToggle: (presente: boolean) => void; index: number;
+function PlayerRow({ jugador, asistencia, onSetEstado, index }: {
+  jugador: any; asistencia: any; onSetEstado: (e: EstadoAsistencia) => void; index: number;
 }) {
-  const presente = asistencia?.estado === 'asistio';
-  const ausente = asistencia?.estado === 'falta_injustificada' || asistencia?.estado === 'falta_justificada';
-  const tieneRegistro = asistencia != null;
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
+
+  const BOTONES: { estado: EstadoAsistencia; icon: string; color: string }[] = [
+    { estado: 'asistio',             icon: 'checkmark',    color: t.green  },
+    { estado: 'falta_justificada',   icon: 'alert-circle', color: t.orange },
+    { estado: 'falta_injustificada', icon: 'close',        color: t.red    },
+  ];
+
+  const estadoActual: EstadoAsistencia | undefined = asistencia?.estado;
+  const colorAvatar = estadoActual === 'asistio' ? t.green : estadoActual ? t.red : undefined;
 
   return (
     <FadeSlideLeft delay={index * 40}>
       <View style={[
         s.playerRow,
-        tieneRegistro && presente && { borderColor: GREEN + '44' },
-        tieneRegistro && ausente && { borderColor: RED + '44' },
+        estadoActual === 'asistio' && { borderColor: t.green + '44' },
+        estadoActual === 'falta_justificada' && { borderColor: t.orange + '44' },
+        estadoActual === 'falta_injustificada' && { borderColor: t.red + '44' },
       ]}>
         <View style={[s.avatar, {
-          backgroundColor: tieneRegistro ? (presente ? GREEN : RED) + '22' : '#243550',
-          borderColor: tieneRegistro ? (presente ? GREEN : RED) + '66' : '#243550',
+          backgroundColor: colorAvatar ? colorAvatar + '22' : t.metaChip,
+          borderColor: colorAvatar ? colorAvatar + '66' : t.metaChip,
         }]}>
-          <Text style={[s.avatarText, { color: tieneRegistro ? (presente ? GREEN : RED) : TEXT2 }]}>
+          <Text style={[s.avatarText, { color: colorAvatar ?? t.text2 }]}>
             {jugador.nombre[0]}{jugador.apellidos?.[0] ?? ''}
           </Text>
         </View>
@@ -79,18 +82,20 @@ function PlayerRow({ jugador, asistencia, onToggle, index }: {
           <Text style={s.playerMeta}>#{jugador.dorsal ?? '—'}  ·  {jugador.posicion?.replace(/_/g, ' ') ?? '—'}</Text>
         </View>
         <View style={s.toggleGroup}>
-          <ScalePressable
-            onPress={() => onToggle(true)}
-            style={[s.toggleBtn, presente && s.toggleBtnOn]}
-          >
-            <Ionicons name="checkmark" size={16} color={presente ? '#fff' : TEXT2} />
-          </ScalePressable>
-          <ScalePressable
-            onPress={() => onToggle(false)}
-            style={[s.toggleBtn, ausente && s.toggleBtnOff]}
-          >
-            <Ionicons name="close" size={16} color={ausente ? '#fff' : TEXT2} />
-          </ScalePressable>
+          {BOTONES.map(({ estado, icon, color }) => (
+            <ScalePressable
+              key={estado}
+              onPress={() => onSetEstado(estado)}
+              style={[
+                s.toggleBtn,
+                estadoActual === estado
+                  ? { backgroundColor: color }
+                  : { backgroundColor: t.metaChip },
+              ]}
+            >
+              <Ionicons name={icon as any} size={16} color={estadoActual === estado ? '#fff' : color} />
+            </ScalePressable>
+          ))}
         </View>
       </View>
     </FadeSlideLeft>
@@ -99,9 +104,8 @@ function PlayerRow({ jugador, asistencia, onToggle, index }: {
 
 export default function EntrenamientoDetalleScreen({ route }: Props) {
   const { entrenamientoId } = route.params;
-  const { user } = useAuth();
-  const qc = useQueryClient();
-  const equipoId = user?.equipoId ?? 0;
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
 
   const { data: asistencias, refetch } = useQuery({
     queryKey: ['asistencias', entrenamientoId],
@@ -109,13 +113,11 @@ export default function EntrenamientoDetalleScreen({ route }: Props) {
   });
 
   const { data: jugadores } = useQuery({
-    queryKey: ['jugadores', equipoId],
-    queryFn: () => getJugadoresByEquipo(equipoId),
-    enabled: !!equipoId,
+    queryKey: ['jugadores'],
+    queryFn: getJugadores,
   });
 
-  async function handleToggle(jugador: any, presente: boolean) {
-    const estado = presente ? 'asistio' : 'falta_injustificada';
+  async function handleSetEstado(jugador: any, estado: EstadoAsistencia) {
     const existente = (asistencias ?? []).find(a => a.jugadorId === jugador.id);
     try {
       if (existente) {
@@ -130,9 +132,10 @@ export default function EntrenamientoDetalleScreen({ route }: Props) {
   }
 
   const total = jugadores?.length ?? 0;
-  const presentes = (asistencias ?? []).filter(a => a.estado === 'asistio').length;
-  const ausentes = (asistencias ?? []).filter(a => a.estado !== 'asistio').length;
-  const sinRegistrar = total - (asistencias?.length ?? 0);
+  const presentes       = (asistencias ?? []).filter(a => a.estado === 'asistio').length;
+  const justificadas    = (asistencias ?? []).filter(a => a.estado === 'falta_justificada').length;
+  const injustificadas  = (asistencias ?? []).filter(a => a.estado === 'falta_injustificada').length;
+  const sinRegistrar    = total - (asistencias?.length ?? 0);
   const pct = total > 0 ? Math.round((presentes / total) * 100) : 0;
 
   return (
@@ -141,25 +144,29 @@ export default function EntrenamientoDetalleScreen({ route }: Props) {
       <View style={s.summary}>
         <View style={s.summaryRow}>
           <View style={s.summaryBox}>
-            <Text style={[s.summaryNum, { color: GREEN }]}>{presentes}</Text>
+            <Text style={[s.summaryNum, { color: t.green }]}>{presentes}</Text>
             <Text style={s.summaryLabel}>Presentes</Text>
           </View>
           <View style={s.summaryBox}>
-            <Text style={[s.summaryNum, { color: RED }]}>{ausentes}</Text>
-            <Text style={s.summaryLabel}>Ausentes</Text>
+            <Text style={[s.summaryNum, { color: t.orange }]}>{justificadas}</Text>
+            <Text style={s.summaryLabel}>Justif.</Text>
           </View>
           <View style={s.summaryBox}>
-            <Text style={[s.summaryNum, { color: TEXT2 }]}>{sinRegistrar}</Text>
+            <Text style={[s.summaryNum, { color: t.red }]}>{injustificadas}</Text>
+            <Text style={s.summaryLabel}>Injust.</Text>
+          </View>
+          <View style={s.summaryBox}>
+            <Text style={[s.summaryNum, { color: t.text2 }]}>{sinRegistrar}</Text>
             <Text style={s.summaryLabel}>Sin marcar</Text>
           </View>
-          <View style={[s.summaryBox, { borderColor: GOLD + '44' }]}>
-            <Text style={[s.summaryNum, { color: GOLD }]}>{pct}%</Text>
+          <View style={[s.summaryBox, { borderColor: t.gold + '44' }]}>
+            <Text style={[s.summaryNum, { color: t.gold }]}>{pct}%</Text>
             <Text style={s.summaryLabel}>Asistencia</Text>
           </View>
         </View>
         {/* Barra de progreso */}
         <View style={s.barBg}>
-          <View style={[s.barFill, { width: `${pct}%` as any, backgroundColor: pct >= 75 ? GREEN : pct >= 50 ? GOLD : RED }]} />
+          <View style={[s.barFill, { width: `${pct}%` as any, backgroundColor: pct >= 75 ? t.green : pct >= 50 ? t.gold : t.red }]} />
         </View>
         <View style={s.barLabels}>
           <Text style={s.barLabelText}>Marcar todos presentes →</Text>
@@ -178,7 +185,7 @@ export default function EntrenamientoDetalleScreen({ route }: Props) {
               refetch();
             }}
           >
-            <Ionicons name="checkmark-done" size={16} color={GREEN} />
+            <Ionicons name="checkmark-done" size={16} color={t.green} />
           </TouchableOpacity>
         </View>
       </View>
@@ -190,14 +197,14 @@ export default function EntrenamientoDetalleScreen({ route }: Props) {
           <PlayerRow
             jugador={item}
             asistencia={(asistencias ?? []).find(a => a.jugadorId === item.id)}
-            onToggle={(asistio) => handleToggle(item, asistio)}
+            onSetEstado={(estado) => handleSetEstado(item, estado)}
             index={index}
           />
         )}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         ListEmptyComponent={
           <View style={s.empty}>
-            <Ionicons name="people-outline" size={36} color={TEXT2} />
+            <Ionicons name="people-outline" size={36} color={t.text2} />
             <Text style={s.emptyText}>No hay jugadores en el equipo</Text>
           </View>
         }
@@ -206,42 +213,42 @@ export default function EntrenamientoDetalleScreen({ route }: Props) {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: NAVY },
-  summary: { backgroundColor: '#0A1628', padding: 16, borderBottomWidth: 1, borderBottomColor: '#1A2D42' },
-  summaryRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  summaryBox: {
-    flex: 1, backgroundColor: CARD, borderRadius: 10, padding: 10,
-    alignItems: 'center', borderWidth: 1, borderColor: '#243550',
-  },
-  summaryNum: { fontSize: 20, fontWeight: '800', color: TEXT },
-  summaryLabel: { fontSize: 9, color: TEXT2, marginTop: 1, fontWeight: '600' },
-  barBg: { height: 8, backgroundColor: '#243550', borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4 },
-  barLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
-  barLabelText: { fontSize: 11, color: TEXT2 },
-  quickBtn: { backgroundColor: GREEN + '22', borderRadius: 8, padding: 6 },
-  playerRow: {
-    backgroundColor: CARD, borderRadius: 12, padding: 12, marginBottom: 8,
-    flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1, borderColor: '#243550',
-  },
-  avatar: {
-    width: 40, height: 40, borderRadius: 20,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, marginRight: 10,
-  },
-  avatarText: { fontSize: 13, fontWeight: '700' },
-  playerInfo: { flex: 1 },
-  playerName: { fontSize: 14, fontWeight: '700', color: TEXT },
-  playerMeta: { fontSize: 11, color: TEXT2, marginTop: 2 },
-  toggleGroup: { flexDirection: 'row', gap: 6 },
-  toggleBtn: {
-    width: 34, height: 34, borderRadius: 8,
-    backgroundColor: '#243550', alignItems: 'center', justifyContent: 'center',
-  },
-  toggleBtnOn: { backgroundColor: GREEN },
-  toggleBtnOff: { backgroundColor: RED },
-  empty: { alignItems: 'center', marginTop: 60, gap: 12 },
-  emptyText: { color: TEXT2, fontSize: 14 },
-});
+function makeStyles(t: Theme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.bg },
+    summary: { backgroundColor: t.sidebar, padding: 16, borderBottomWidth: 1, borderBottomColor: t.card },
+    summaryRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+    summaryBox: {
+      flex: 1, backgroundColor: t.card, borderRadius: 10, padding: 10,
+      alignItems: 'center', borderWidth: 1, borderColor: t.border,
+    },
+    summaryNum: { fontSize: 20, fontWeight: '800', color: t.text },
+    summaryLabel: { fontSize: 9, color: t.text2, marginTop: 1, fontWeight: '600' },
+    barBg: { height: 8, backgroundColor: t.border, borderRadius: 4, overflow: 'hidden' },
+    barFill: { height: 8, borderRadius: 4 },
+    barLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+    barLabelText: { fontSize: 11, color: t.text2 },
+    quickBtn: { backgroundColor: t.green + '22', borderRadius: 8, padding: 6 },
+    playerRow: {
+      backgroundColor: t.card, borderRadius: 12, padding: 12, marginBottom: 8,
+      flexDirection: 'row', alignItems: 'center',
+      borderWidth: 1, borderColor: t.border,
+    },
+    avatar: {
+      width: 40, height: 40, borderRadius: 20,
+      alignItems: 'center', justifyContent: 'center',
+      borderWidth: 1, marginRight: 10,
+    },
+    avatarText: { fontSize: 13, fontWeight: '700' },
+    playerInfo: { flex: 1 },
+    playerName: { fontSize: 14, fontWeight: '700', color: t.text },
+    playerMeta: { fontSize: 11, color: t.text2, marginTop: 2 },
+    toggleGroup: { flexDirection: 'row', flexShrink: 0 },
+    toggleBtn: {
+      width: 34, height: 34, borderRadius: 8, marginLeft: 5,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    empty: { alignItems: 'center', marginTop: 60, gap: 12 },
+    emptyText: { color: t.text2, fontSize: 14 },
+  });
+}

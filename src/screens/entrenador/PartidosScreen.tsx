@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, Pressable, Animated,
   Modal, TextInput, ScrollView, Alert, TouchableOpacity,
@@ -8,19 +8,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { getPartidosByEquipo, createPartido } from '../../api/partidos';
+import { getPartidos, createPartido } from '../../api/partidos';
 import type { Partido, PartidoCreateRequest } from '../../api/partidos';
 import { useAuth } from '../../context/AuthContext';
 import type { PartidosStackParamList } from '../../navigation/EntrenadorNavigator';
-
-const NAVY = '#0D1B2A';
-const GOLD = '#C9A84C';
-const CARD = '#1A2D42';
-const SIDEBAR = '#0A1628';
-const TEXT = '#FFFFFF';
-const TEXT2 = '#8899AA';
-const GREEN = '#2ECC71';
-const RED = '#E74C3C';
+import { useTheme, type Theme } from '../../theme';
 
 type NavProp = NativeStackNavigationProp<PartidosStackParamList, 'PartidosList'>;
 type Filtro = 'todos' | 'proximos' | 'anteriores';
@@ -54,17 +46,12 @@ function ScalePressable({ onPress, children }: { onPress: () => void; children: 
 
 // ─────────────────────────────────────────────────────────────
 
-function resultadoColor(r: string | null) {
-  if (r === 'victoria') return GREEN;
-  if (r === 'derrota') return RED;
-  if (r === 'empate') return GOLD;
-  return TEXT2;
-}
-
 function PartidoCard({ partido, index, onPress }: { partido: Partido; index: number; onPress: () => void }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const fecha = new Date(partido.fechaHora);
-  const color = resultadoColor(partido.resultado);
-  const tieneResultado = partido.resultado != null;
+  const resultColor = partido.resultado === 'victoria' ? t.green : partido.resultado === 'derrota' ? t.red : partido.resultado === 'empate' ? t.gold : t.text2;
+  const tieneResultado = partido.resultado != null && fecha <= new Date();
 
   return (
     <FadeSlide delay={index * 50}>
@@ -80,16 +67,16 @@ function PartidoCard({ partido, index, onPress }: { partido: Partido; index: num
             <Text style={s.meta}>{partido.tipo?.toUpperCase()}  ·  {partido.campo ?? '—'}</Text>
             {tieneResultado && (
               <View style={s.scoreLine}>
-                <Text style={[s.score, { color }]}>{partido.golesFavor ?? 0} - {partido.golesContra ?? 0}</Text>
-                <View style={[s.resultBadge, { backgroundColor: color + '22' }]}>
-                  <Text style={[s.resultText, { color }]}>
+                <Text style={[s.score, { color: resultColor }]}>{partido.golesFavor ?? 0} - {partido.golesContra ?? 0}</Text>
+                <View style={[s.resultBadge, { backgroundColor: resultColor + '22' }]}>
+                  <Text style={[s.resultText, { color: resultColor }]}>
                     {partido.resultado === 'victoria' ? 'V' : partido.resultado === 'derrota' ? 'D' : 'E'}
                   </Text>
                 </View>
               </View>
             )}
           </View>
-          <Ionicons name="chevron-forward" size={16} color={TEXT2} />
+          <Ionicons name="chevron-forward" size={16} color={t.text2} />
         </View>
       </ScalePressable>
     </FadeSlide>
@@ -104,6 +91,8 @@ function CrearPartidoModal({ visible, onClose, equipoId, onCreated }: {
   equipoId: number;
   onCreated: () => void;
 }) {
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const [rival, setRival] = useState('');
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
@@ -155,39 +144,39 @@ function CrearPartidoModal({ visible, onClose, equipoId, onCreated }: {
       <View style={s.modal}>
         <View style={s.modalHeader}>
           <Text style={s.modalTitle}>Nuevo Partido</Text>
-          <TouchableOpacity onPress={onClose}><Ionicons name="close" size={24} color={TEXT} /></TouchableOpacity>
+          <TouchableOpacity onPress={onClose}><Ionicons name="close" size={24} color={t.text} /></TouchableOpacity>
         </View>
         <ScrollView style={s.modalBody}>
-          <Label>Rival *</Label>
-          <TextInput style={s.input} value={rival} onChangeText={setRival} placeholderTextColor={TEXT2} placeholder="Nombre del rival" />
+          <Label t={t} s={s}>Rival *</Label>
+          <TextInput style={s.input} value={rival} onChangeText={setRival} placeholderTextColor={t.text2} placeholder="Nombre del rival" />
 
-          <Label>Fecha *</Label>
-          <TextInput style={s.input} value={fecha} onChangeText={setFecha} placeholderTextColor={TEXT2} placeholder="07/04/2026  o  2026-04-07" />
+          <Label t={t} s={s}>Fecha *</Label>
+          <TextInput style={s.input} value={fecha} onChangeText={setFecha} placeholderTextColor={t.text2} placeholder="07/04/2026  o  2026-04-07" />
 
-          <Label>Hora *</Label>
-          <TextInput style={s.input} value={hora} onChangeText={setHora} placeholderTextColor={TEXT2} placeholder="18:00" />
+          <Label t={t} s={s}>Hora *</Label>
+          <TextInput style={s.input} value={hora} onChangeText={setHora} placeholderTextColor={t.text2} placeholder="18:00" />
 
-          <Label>Tipo *</Label>
+          <Label t={t} s={s}>Tipo *</Label>
           <View style={s.tipoRow}>
-            {tipos.map(t => (
+            {tipos.map(tp => (
               <TouchableOpacity
-                key={t.key}
-                style={[s.tipoBtn, tipo === t.key && s.tipoBtnActive]}
-                onPress={() => setTipo(t.key)}
+                key={tp.key}
+                style={[s.tipoBtn, tipo === tp.key && s.tipoBtnActive]}
+                onPress={() => setTipo(tp.key)}
               >
-                <Text style={[s.tipoBtnText, tipo === t.key && s.tipoBtnTextActive]}>{t.label}</Text>
+                <Text style={[s.tipoBtnText, tipo === tp.key && s.tipoBtnTextActive]}>{tp.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <Label>Campo</Label>
-          <TextInput style={s.input} value={campo} onChangeText={setCampo} placeholderTextColor={TEXT2} placeholder="Estadio / Campo" />
+          <Label t={t} s={s}>Campo</Label>
+          <TextInput style={s.input} value={campo} onChangeText={setCampo} placeholderTextColor={t.text2} placeholder="Estadio / Campo" />
 
-          <Label>Competición</Label>
-          <TextInput style={s.input} value={competicion} onChangeText={setCompeticion} placeholderTextColor={TEXT2} placeholder="Liga, Copa..." />
+          <Label t={t} s={s}>Competición</Label>
+          <TextInput style={s.input} value={competicion} onChangeText={setCompeticion} placeholderTextColor={t.text2} placeholder="Liga, Copa..." />
 
-          <Label>Temporada</Label>
-          <TextInput style={s.input} value={temporada} onChangeText={setTemporada} placeholderTextColor={TEXT2} placeholder="2024-25" />
+          <Label t={t} s={s}>Temporada</Label>
+          <TextInput style={s.input} value={temporada} onChangeText={setTemporada} placeholderTextColor={t.text2} placeholder="2024-25" />
 
           <Button mode="contained" onPress={handleGuardar} loading={mutation.isPending} disabled={mutation.isPending} style={{ marginTop: 24, marginBottom: 32 }}>
             Crear Partido
@@ -198,7 +187,7 @@ function CrearPartidoModal({ visible, onClose, equipoId, onCreated }: {
   );
 }
 
-function Label({ children }: { children: React.ReactNode }) {
+function Label({ children, t, s }: { children: React.ReactNode; t: Theme; s: any }) {
   return <Text style={s.label}>{children}</Text>;
 }
 
@@ -207,15 +196,16 @@ function Label({ children }: { children: React.ReactNode }) {
 export default function PartidosScreen() {
   const { user } = useAuth();
   const navigation = useNavigation<NavProp>();
+  const t = useTheme();
+  const s = useMemo(() => makeStyles(t), [t]);
   const qc = useQueryClient();
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [showCrear, setShowCrear] = useState(false);
   const equipoId = user?.equipoId ?? 0;
 
   const { data: partidos, isLoading, refetch } = useQuery({
-    queryKey: ['partidos', equipoId],
-    queryFn: () => getPartidosByEquipo(equipoId),
-    enabled: !!equipoId,
+    queryKey: ['partidos'],
+    queryFn: getPartidos,
   });
 
   const now = new Date();
@@ -268,7 +258,7 @@ export default function PartidosScreen() {
         refreshing={isLoading}
         ListEmptyComponent={
           <View style={s.empty}>
-            <Ionicons name="football-outline" size={40} color={TEXT2} />
+            <Ionicons name="football-outline" size={40} color={t.text2} />
             <Text style={s.emptyText}>No hay partidos</Text>
           </View>
         }
@@ -276,65 +266,66 @@ export default function PartidosScreen() {
 
       {/* FAB */}
       <TouchableOpacity style={s.fab} onPress={() => setShowCrear(true)} activeOpacity={0.85}>
-        <Ionicons name="add" size={28} color={SIDEBAR} />
+        <Ionicons name="add" size={28} color={t.sidebar} />
       </TouchableOpacity>
 
       <CrearPartidoModal
         visible={showCrear}
         onClose={() => setShowCrear(false)}
         equipoId={equipoId}
-        onCreated={() => { setShowCrear(false); qc.invalidateQueries({ queryKey: ['partidos', equipoId] }); }}
+        onCreated={() => { setShowCrear(false); qc.invalidateQueries({ queryKey: ['partidos'] }); }}
       />
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: NAVY },
-  chips: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 8, alignItems: 'center', flexWrap: 'wrap' },
-  chip: { backgroundColor: '#1A2D42', borderColor: '#243550', borderWidth: 1 },
-  chipActive: { backgroundColor: GOLD + '22', borderColor: GOLD },
-  chipText: { color: TEXT2, fontSize: 12 },
-  chipTextActive: { color: GOLD },
-  count: { color: TEXT2, fontSize: 12, marginLeft: 'auto' },
-  card: {
-    backgroundColor: CARD, borderRadius: 14, padding: 14, marginBottom: 8,
-    flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1, borderColor: '#243550',
-  },
-  dateBox: {
-    backgroundColor: '#0A1628', borderRadius: 10, width: 50, paddingVertical: 8,
-    alignItems: 'center', marginRight: 14, borderWidth: 1, borderColor: GOLD + '33',
-  },
-  dateDay: { fontSize: 18, fontWeight: '800', color: GOLD, lineHeight: 20 },
-  dateMonth: { fontSize: 9, color: TEXT2, fontWeight: '700' },
-  dateYear: { fontSize: 9, color: TEXT2 },
-  info: { flex: 1 },
-  rival: { fontSize: 15, fontWeight: '700', color: TEXT, marginBottom: 3 },
-  meta: { fontSize: 11, color: TEXT2, marginBottom: 4 },
-  scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  score: { fontSize: 14, fontWeight: '700' },
-  resultBadge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  resultText: { fontSize: 11, fontWeight: '800' },
-  empty: { alignItems: 'center', marginTop: 60, gap: 12 },
-  emptyText: { color: TEXT2, fontSize: 14 },
-  fab: {
-    position: 'absolute', bottom: 80, right: 20,
-    width: 56, height: 56, borderRadius: 28,
-    backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center',
-    elevation: 6,
-    shadowColor: GOLD, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8,
-  },
-  modal: { flex: 1, backgroundColor: NAVY },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#1A2D42' },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: TEXT },
-  modalBody: { flex: 1, padding: 16 },
-  modalFooter: { padding: 16, borderTopWidth: 1, borderTopColor: '#1A2D42' },
-  label: { fontSize: 11, fontWeight: '700', color: TEXT2, letterSpacing: 0.8, marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: CARD, borderRadius: 10, padding: 12, color: TEXT, borderWidth: 1, borderColor: '#243550', fontSize: 14 },
-  tipoRow: { flexDirection: 'row', gap: 8 },
-  tipoBtn: { flex: 1, alignItems: 'center', backgroundColor: CARD, borderRadius: 10, paddingVertical: 10, borderWidth: 1, borderColor: '#243550' },
-  tipoBtnActive: { backgroundColor: GOLD + '22', borderColor: GOLD },
-  tipoBtnText: { fontSize: 13, fontWeight: '600', color: TEXT2 },
-  tipoBtnTextActive: { color: GOLD },
-});
+function makeStyles(t: Theme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.bg },
+    chips: { flexDirection: 'row', gap: 8, padding: 16, paddingBottom: 8, alignItems: 'center', flexWrap: 'wrap' },
+    chip: { backgroundColor: t.chip, borderColor: t.border, borderWidth: 1 },
+    chipActive: { backgroundColor: t.gold + '22', borderColor: t.gold },
+    chipText: { color: t.text2, fontSize: 12 },
+    chipTextActive: { color: t.gold },
+    count: { color: t.text2, fontSize: 12, marginLeft: 'auto' },
+    card: {
+      backgroundColor: t.card, borderRadius: 14, padding: 14, marginBottom: 8,
+      flexDirection: 'row', alignItems: 'center',
+      borderWidth: 1, borderColor: t.border,
+    },
+    dateBox: {
+      backgroundColor: t.sidebar, borderRadius: 10, width: 50, paddingVertical: 8,
+      alignItems: 'center', marginRight: 14, borderWidth: 1, borderColor: t.gold + '33',
+    },
+    dateDay: { fontSize: 18, fontWeight: '800', color: t.gold, lineHeight: 20 },
+    dateMonth: { fontSize: 9, color: t.text2, fontWeight: '700' },
+    dateYear: { fontSize: 9, color: t.text2 },
+    info: { flex: 1 },
+    rival: { fontSize: 15, fontWeight: '700', color: t.text, marginBottom: 3 },
+    meta: { fontSize: 11, color: t.text2, marginBottom: 4 },
+    scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    score: { fontSize: 14, fontWeight: '700' },
+    resultBadge: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+    resultText: { fontSize: 11, fontWeight: '800' },
+    empty: { alignItems: 'center', marginTop: 60, gap: 12 },
+    emptyText: { color: t.text2, fontSize: 14 },
+    fab: {
+      position: 'absolute', bottom: 80, right: 20,
+      width: 56, height: 56, borderRadius: 28,
+      backgroundColor: t.gold, alignItems: 'center', justifyContent: 'center',
+      elevation: 6,
+      shadowColor: t.gold, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 8,
+    },
+    modal: { flex: 1, backgroundColor: t.bg },
+    modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: t.card },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: t.text },
+    modalBody: { flex: 1, padding: 16 },
+    label: { fontSize: 11, fontWeight: '700', color: t.text2, letterSpacing: 0.8, marginBottom: 6, marginTop: 12 },
+    input: { backgroundColor: t.card, borderRadius: 10, padding: 12, color: t.text, borderWidth: 1, borderColor: t.border, fontSize: 14 },
+    tipoRow: { flexDirection: 'row', gap: 8 },
+    tipoBtn: { flex: 1, alignItems: 'center', backgroundColor: t.card, borderRadius: 10, paddingVertical: 10, borderWidth: 1, borderColor: t.border },
+    tipoBtnActive: { backgroundColor: t.gold + '22', borderColor: t.gold },
+    tipoBtnText: { fontSize: 13, fontWeight: '600', color: t.text2 },
+    tipoBtnTextActive: { color: t.gold },
+  });
+}
